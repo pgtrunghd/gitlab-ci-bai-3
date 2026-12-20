@@ -1,0 +1,31 @@
+default:
+  image: gradle:9.9.4-jdk21
+
+stages:
+  - test
+  - build
+
+test_job:
+  stage: test
+  services:
+    - name: postgres:14-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: payments_test
+    POSTGRES_USER: payments_ci
+    POSTGRES_PASSWORD: payments_ci_only
+    DB_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB}"
+    DB_USERNAME: "${POSTGRES_USER}"
+    DB_PASSWORD: "${POSTGRES_PASSWORD}"
+    POSTGRES_INTEGRATION_TEST: "true"
+  script:
+    - ./gradlew test
+
+build_job:
+  stage: build
+  script:
+    - ./gradlew build -x test
+  artifacts:
+    paths:
+      - build/libs/*.jar
+    expire_in: 1 day
